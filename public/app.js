@@ -27,6 +27,7 @@ const logo = sym => SPECIAL[sym]
 let lastDecisionTime = null;
 let firstRender = true;
 let selectedManager = null;
+let roomCode = sessionStorage.getItem('roomCode') || '';
 let currentState = null;
 let viewSymbol = 'AAPL';
 let reasonSymbol = 'AAPL';
@@ -150,6 +151,10 @@ async function humanTrade(action) {
   const value = Number($('amount').value) || 0;
   const usd = $('unit').value === 'usd';
   const body = { action, symbol: viewSymbol };
+  if (roomCode) {
+    body.code = roomCode;
+    body.who = $('mp-name').value.trim() || sessionStorage.getItem('mpName') || 'Jugador';
+  }
   if (usd) body.usd = value;
   else body.fraction = value;
   const j = await (await apiFetch('/api/human/trade', {
@@ -236,7 +241,10 @@ function render(s) {
 
 async function refresh() {
   try {
-    const r = await apiFetch('/api/state' + (selectedManager ? '?manager=' + selectedManager : ''));
+    let q = '';
+    if (selectedManager) q += '?manager=' + selectedManager;
+    if (roomCode) q += (q ? '&' : '?') + 'room=' + encodeURIComponent(roomCode);
+    const r = await apiFetch('/api/state' + q);
     currentState = await r.json();
     render(currentState);
   } catch (e) { console.error(e); }
@@ -296,7 +304,11 @@ $('news').onclick = async () => {
   toast('mercado', j.headline, 'HUMAN');
 };
 $('auto').onclick = () => post('/api/auto', { auto: !(currentState && currentState.auto) });
-$('reset').onclick = () => post('/api/reset');
+$('reset').onclick = async () => {
+  roomCode = '';
+  sessionStorage.removeItem('roomCode');
+  await post('/api/reset');
+};
 
 document.querySelectorAll('.tab').forEach(btn => {
   btn.onclick = () => {
@@ -363,8 +375,11 @@ $('mp-create').onclick = async () => {
   const name = $('mp-name').value.trim() || 'Invitado';
   const j = await (await apiFetch('/api/room/create', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ name, key: storedKey() }),
   })).json();
+  roomCode = j.room.code;
+  sessionStorage.setItem('roomCode', roomCode);
+  sessionStorage.setItem('mpName', name);
   $('mp-code').value = j.room.code;
   $('mp-info').textContent = `Sala ${j.room.code} creada · jugadores: ${j.room.players.map(p => p.name).join(', ')}`;
   await refresh();
@@ -377,8 +392,17 @@ $('mp-join').onclick = async () => {
     body: JSON.stringify({ name, code }),
   });
   const j = await r.json();
+  if (j.ok) {
+    roomCode = j.room.code;
+    sessionStorage.setItem('roomCode', roomCode);
+    sessionStorage.setItem('mpName', name);
+    if (j.room.key) {
+      localStorage.setItem('finnhubKey', j.room.key);
+      if ($('finnhub-key')) $('finnhub-key').value = j.room.key;
+    }
+  }
   $('mp-info').textContent = j.ok
-    ? `Unido a ${j.room.code} · jugadores: ${j.room.players.map(p => p.name).join(', ')}`
+    ? `Unido a ${j.room.code} · jugadores: ${j.room.players.map(p => p.name).join(', ')} · plata compartida`
     : (j.error || 'no se pudo unir');
   await refresh();
 };

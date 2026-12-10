@@ -396,7 +396,10 @@ const server = http.createServer(async (req, res) => {
       let body = ''; for await (const c of req) body += c;
       let args = {}; try { args = JSON.parse(body || '{}'); } catch (_) {}
       const code = Math.random().toString(36).slice(2, 6).toUpperCase();
-      const room = { code, players: [{ name: String(args.name || 'Invitado').slice(0, 20) }], t: Date.now() };
+      const room = {
+        code, players: [{ name: String(args.name || 'Invitado').slice(0, 20) }],
+        key: String(args.key || ''), cash: 10000, positions: {}, decisions: [], history: [], t: Date.now(),
+      };
       state.rooms[code] = room;
       return json(200, { ok: true, room });
     }
@@ -441,6 +444,15 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/state') {
       await fetchPrices(keyFor(req));
       const s = snapshot();
+      const roomCode = (url.searchParams.get('room') || '').toUpperCase();
+      const room = state.rooms[roomCode];
+      if (room) {
+        s.human = {
+          cash: room.cash, equity: equity(room),
+          positions: room.positions, decisions: room.decisions.slice().reverse(),
+        };
+        s.room = { code: room.code, players: room.players, keySet: !!room.key };
+      }
       const id = Number(url.searchParams.get('manager'));
       const m = state.managers.find(x => x.id === id);
       if (m && m !== state.managers[0]) {
@@ -484,6 +496,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/human/trade') {
       let body = ''; for await (const c of req) body += c;
       let args = {}; try { args = JSON.parse(body || '{}'); } catch (_) {}
+      const room = state.rooms[String(args.code || '').toUpperCase()];
+      const account = room || state.human;
       const decision = {
         action: String(args.action || '').toUpperCase(),
         symbol: String(args.symbol || '').toUpperCase(),
@@ -492,19 +506,23 @@ const server = http.createServer(async (req, res) => {
       if (args.usd !== undefined && args.usd !== null) {
         const usd = Math.max(0, Number(args.usd) || 0);
         if (decision.action === 'BUY') {
-          decision.fraction = state.human.cash > 0 ? usd / state.human.cash : 0;
+          decision.fraction = account.cash > 0 ? usd / account.cash : 0;
         } else {
-          const pos = state.human.positions[decision.symbol];
+          const pos = account.positions[decision.symbol];
           const price = state.prices[decision.symbol] && state.prices[decision.symbol].price;
           const value = pos && price ? pos.shares * price : 0;
           decision.fraction = value > 0 ? Math.min(1, usd / value) : 0;
         }
       }
-      const result = applyTrade(state.human, decision);
-      state.human.decisions.unshift({ t: Date.now(), who: 'Tú', ...decision, ...result, equity: equity(state.human) });
-      state.human.history.push({ t: Date.now(), equity: equity(state.human) });
+      const who = args.who || (room ? 'Sala ' + room.code : 'Tú');
+      const result = applyTrade(account, decision);
+      account.decisions.unshift({ t: Date.now(), who, ...decision, ...result, equity: equity(account) });
+      account.history.push({ t: Date.now(), equity: equity(account) });
       saveState();
-      return json(200, { ok: result.ok, result, human: snapshot().human });
+      return json(200, { ok: result.ok, result, human: {
+        cash: account.cash, equity: equity(account), positions: account.positions,
+        decisions: account.decisions.slice(-20).reverse(),
+      } });
     }
     if (req.method === 'POST' && url.pathname === '/api/join') {
       let body = ''; for await (const c of req) body += c;
