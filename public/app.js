@@ -379,7 +379,8 @@ $('ask-cancel').onclick = closeAsk;
 
 function renderLobby(room) {
   if (!room) return;
-  $('mp-lobby').hidden = false;
+  $('mp-menu').hidden = true;
+  $('lobby-screen').hidden = false;
   $('lobby-code').textContent = room.code;
   $('lobby-players').innerHTML = room.players.map(p => `<div>${p.name}</div>`).join('');
 }
@@ -415,8 +416,8 @@ $('enter-mp').onclick = () => {
 };
 $('mp-back').onclick = () => {
   if (lobbyTimer) { clearInterval(lobbyTimer); lobbyTimer = null; }
-  $('mp-lobby').hidden = true;
   $('mp-menu').hidden = true;
+  $('lobby-screen').hidden = true;
   $('intro').classList.remove('hidden');
 };
 async function createRoom() {
@@ -455,6 +456,18 @@ $('mp-join').onclick = async () => {
   await refresh();
 };
 
+$('lobby-start').onclick = () => {
+  if (lobbyTimer) { clearInterval(lobbyTimer); lobbyTimer = null; }
+  $('lobby-screen').hidden = true;
+  doEnter('human');
+};
+$('lobby-exit').onclick = () => {
+  if (lobbyTimer) { clearInterval(lobbyTimer); lobbyTimer = null; }
+  roomCode = '';
+  sessionStorage.removeItem('roomCode');
+  $('lobby-screen').hidden = true;
+  $('intro').classList.remove('hidden');
+};
 $('mp-create').onclick = () => storedKey() ? createRoom() : askKey(createRoom);
 $('enter-ai').onclick = () => askKey(() => doEnter('ai'));
 $('enter-human').onclick = () => askKey(() => doEnter('human'));

@@ -36,12 +36,13 @@ header { display: flex; justify-content: space-between; align-items: center; mar
 .mp-box { display: flex; flex-direction: column; gap: 10px; width: 300px; text-align: center; }
 .mp-box input { background: #000; border: 1px solid var(--line); color: var(--text); padding: 9px; font: inherit; }
 .mp-info { color: var(--gold); font-size: 12px; min-height: 32px; }
-.mp-lobby { border: 1px solid var(--line); padding: 12px; margin-top: 6px; }
-.mp-lobby[hidden] { display: none; }
-.lobby-code { color: var(--dim); font-size: 11px; letter-spacing: 1px; }
-.lobby-code b { color: var(--green); font-size: 18px; }
-.lobby-players { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 12px; }
-.lobby-players div { border-bottom: 1px solid var(--line); padding: 5px 0; }
+.lobby-screen { z-index: 95; }
+.lobby-box { width: 420px; min-height: 420px; justify-content: space-between; }
+.lobby-title { font-size: 20px; letter-spacing: 1px; color: var(--dim); text-align: center; }
+.lobby-title b { color: var(--green); font-size: 26px; }
+.lobby-players { display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 18px 0; text-align: left; }
+.lobby-players div { border: 1px solid var(--line); padding: 10px 12px; font-size: 14px; }
+#lobby-start { color: var(--green); border-color: var(--green); padding: 12px; }
 
 /* panel lateral */
 #drawer {
