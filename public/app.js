@@ -1,4 +1,11 @@
 const $ = id => document.getElementById(id);
+const storedKey = () => localStorage.getItem('finnhubKey') || '';
+function apiFetch(url, opts = {}) {
+  const headers = new Headers(opts.headers || {});
+  const k = storedKey();
+  if (k) headers.set('X-Finnhub-Key', k);
+  return window.fetch(url, { ...opts, headers });
+}
 const fmt = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pct = n => (n >= 0 ? '+' : '') + Number(n || 0).toFixed(2) + '%';
 const cls = n => (n >= 0 ? 'up' : 'down');
@@ -84,7 +91,7 @@ function renderDrawerCompanies(s) {
       const rm = e.target.closest('.rm');
       if (rm) {
         e.stopPropagation();
-        await fetch('/api/remove_symbol', {
+        await apiFetch('/api/remove_symbol', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ symbol: rm.dataset.rm }),
         });
@@ -101,7 +108,7 @@ function renderDrawerCompanies(s) {
 }
 
 async function loadModels() {
-  const j = await (await fetch('/api/model')).json();
+  const j = await (await apiFetch('/api/model')).json();
   modelsCache = j;
   const el = $('models');
   el.innerHTML = (j.available || []).map(m => {
@@ -114,7 +121,7 @@ async function loadModels() {
   el.querySelectorAll('.ditem').forEach(n => {
     n.onclick = async () => {
       const m = JSON.parse(n.dataset.model);
-      await fetch('/api/model', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) });
+      await apiFetch('/api/model', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) });
       await loadModels();
       await refresh();
     };
@@ -145,7 +152,7 @@ async function humanTrade(action) {
   const body = { action, symbol: viewSymbol };
   if (usd) body.usd = value;
   else body.fraction = value;
-  const j = await (await fetch('/api/human/trade', {
+  const j = await (await apiFetch('/api/human/trade', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })).json();
@@ -229,14 +236,14 @@ function render(s) {
 
 async function refresh() {
   try {
-    const r = await fetch('/api/state' + (selectedManager ? '?manager=' + selectedManager : ''));
+    const r = await apiFetch('/api/state' + (selectedManager ? '?manager=' + selectedManager : ''));
     currentState = await r.json();
     render(currentState);
   } catch (e) { console.error(e); }
 }
 
 async function post(url, body) {
-  await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
   await refresh();
 }
 
@@ -250,7 +257,7 @@ $('scrim').onclick = () => toggleDrawer(false);
 $('reason-send').onclick = async () => {
   const text = $('reason-text').value.trim();
   if (!text) return;
-  await fetch('/api/reason', {
+  await apiFetch('/api/reason', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ symbol: reasonSymbol, text }),
   });
@@ -261,7 +268,7 @@ $('reason-send').onclick = async () => {
 async function runSearch() {
   const q = $('search').value.trim();
   if (q.length < 2) return;
-  const j = await (await fetch('/api/search?q=' + encodeURIComponent(q))).json();
+  const j = await (await apiFetch('/api/search?q=' + encodeURIComponent(q))).json();
   const box = $('search-results');
   box.innerHTML = (j.result || []).map(r => `
     <div class="ditem" data-sym="${r.symbol}" data-desc="${r.description || ''}">
@@ -270,7 +277,7 @@ async function runSearch() {
     </div>`).join('') || '<div class="empty">sin resultados</div>';
   box.querySelectorAll('.ditem').forEach(n => {
     n.onclick = async () => {
-      await fetch('/api/add_symbol', {
+      await apiFetch('/api/add_symbol', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ symbol: n.dataset.sym, description: n.dataset.desc }),
       });
@@ -285,7 +292,7 @@ $('search-btn').onclick = runSearch;
 $('search').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); });
 
 $('news').onclick = async () => {
-  const j = await (await fetch('/api/news')).json();
+  const j = await (await apiFetch('/api/news')).json();
   toast('mercado', j.headline, 'HUMAN');
 };
 $('auto').onclick = () => post('/api/auto', { auto: !(currentState && currentState.auto) });
@@ -300,7 +307,8 @@ document.querySelectorAll('.tab').forEach(btn => {
   };
 });
 
-const stream = new EventSource('/api/stream');
+const key = storedKey();
+const stream = new EventSource('/api/stream' + (key ? '?key=' + encodeURIComponent(key) : ''));
 stream.onmessage = e => {
   let d; try { d = JSON.parse(e.data); } catch (_) { return; }
   if (d.hello) {
@@ -353,7 +361,7 @@ $('enter-mp').onclick = () => { $('mp-menu').hidden = false; };
 $('mp-back').onclick = () => { $('mp-menu').hidden = true; };
 $('mp-create').onclick = async () => {
   const name = $('mp-name').value.trim() || 'Invitado';
-  const j = await (await fetch('/api/room/create', {
+  const j = await (await apiFetch('/api/room/create', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
   })).json();
@@ -364,7 +372,7 @@ $('mp-create').onclick = async () => {
 $('mp-join').onclick = async () => {
   const name = $('mp-name').value.trim() || 'Invitado';
   const code = $('mp-code').value.trim().toUpperCase();
-  const r = await fetch('/api/room/join', {
+  const r = await apiFetch('/api/room/join', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, code }),
   });
@@ -379,6 +387,17 @@ $('enter-ai').onclick = () => enter('ai');
 $('enter-human').onclick = () => enter('human');
 $('buy').onclick = () => humanTrade('BUY');
 $('sell').onclick = () => humanTrade('SELL');
+
+const keyField = $('finnhub-key');
+if (keyField) {
+  keyField.value = storedKey();
+  keyField.addEventListener('change', () => {
+    const v = keyField.value.trim();
+    if (v) localStorage.setItem('finnhubKey', v);
+    else localStorage.removeItem('finnhubKey');
+    toast('clave guardada', v ? 'se usa solo en este navegador' : 'se usa la clave del servidor', 'HUMAN');
+  });
+}
 
 loadModels();
 $('reason-sym').textContent = 'razón para ' + reasonSymbol;

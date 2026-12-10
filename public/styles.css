@@ -24,6 +24,7 @@ body {
 .intro-title { font-size: 26px; font-weight: 800; letter-spacing: -1px; }
 .intro-box p { color: var(--dim); margin: 0 0 8px; }
 .intro-box button { padding: 12px; color: var(--text); }
+.key-input { width: 100%; background: #000; border: 1px solid var(--line); color: var(--text); padding: 8px; font: inherit; font-size: 11px; }
 .intro-note { color: #333; font-size: 10px; margin-top: 10px; }
 
 header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 26px; gap: 12px; }

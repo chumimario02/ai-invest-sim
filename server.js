@@ -111,6 +111,13 @@ const state = {
   errors: [],
 };
 
+function keyFor(req) {
+  const h = req.headers['x-finnhub-key'];
+  const k = (typeof h === 'string' ? h : (Array.isArray(h) ? h[0] : '')) ||
+    (req.url && new URL(req.url, 'http://localhost').searchParams.get('key')) || '';
+  return k.trim() || FINNHUB_KEY;
+}
+
 function equity(m) {
   let total = m.cash;
   for (const [sym, pos] of Object.entries(m.positions)) {
@@ -146,7 +153,7 @@ function snapshot() {
   };
 }
 
-async function fetchPrices() {
+async function fetchPrices(key = FINNHUB_KEY) {
   if (state.fetching || Date.now() - state.lastFetch < 60000) return;
   state.fetching = true;
   try {
@@ -154,7 +161,7 @@ async function fetchPrices() {
     const from = to - 60 * 86400;
     for (const sym of SYMBOLS) {
       try {
-        const url = `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(finnhubSymbol(sym))}&token=${FINNHUB_KEY}`;
+        const url = `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(finnhubSymbol(sym))}&token=${key}`;
         const r = await fetch(url);
         const j = await r.json();
         if (!j || typeof j.c !== 'number') throw new Error(j.error || 'sin cotización');
@@ -322,7 +329,7 @@ function connectFinnhub() {
         }
       } catch (_) {}
     };
-    ws.onclose = () => { finnhubWs = null; setTimeout(connectFinnhub, 5000); };
+    ws.onclose = () => { finnhubWs = null; setTimeout(connectFinnhub, 15000); };
     ws.onerror = () => {};
   } catch (e) { state.errors.push('Finnhub: ' + e.message); }
 }
@@ -343,8 +350,33 @@ const server = http.createServer(async (req, res) => {
         'Access-Control-Allow-Origin': '*', Connection: 'keep-alive',
       });
       clients.add(res);
-      res.write(`data: ${JSON.stringify({ hello: true, live: !!FINNHUB_KEY })}\n\n`);
+      const k = keyFor(req);
+      res.write(`data: ${JSON.stringify({ hello: true, live: !!k })}\n\n`);
       req.on('close', () => clients.delete(res));
+
+      // Si el cliente manda su propia clave, abre su propio websocket con Finnhub.
+      if (k && k !== FINNHUB_KEY) {
+        try {
+          const ws = new WebSocket(`wss://ws.finnhub.io?token=${k}`);
+          ws.onopen = () => {
+            for (const sym of SYMBOLS) ws.send(JSON.stringify({ type: 'subscribe', symbol: finnhubSymbol(sym) }));
+          };
+          ws.onmessage = ev => {
+            try {
+              const d = JSON.parse(ev.data);
+              if (d.type === 'trade' && d.data) {
+                const prices = {};
+                for (const t of d.data) {
+                  const sym = TO_APP[t.s] || t.s;
+                  if (state.prices[sym]) prices[sym] = t.p;
+                }
+                if (Object.keys(prices).length) res.write(`data: ${JSON.stringify({ prices, t: Date.now() })}\n\n`);
+              }
+            } catch (_) {}
+          };
+          req.on('close', () => ws.close());
+        } catch (_) {}
+      }
       return;
     }
     if (req.method === 'POST' && url.pathname === '/api/remove_symbol') {
@@ -384,7 +416,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/search') {
       const q = (url.searchParams.get('q') || '').trim();
       if (q.length < 2) return json(200, { result: [] });
-      const r = await fetch(`https://finnhub.io/api/v1/search?q=${encodeURIComponent(q)}&token=${FINNHUB_KEY}`);
+      const r = await fetch(`https://finnhub.io/api/v1/search?q=${encodeURIComponent(q)}&token=${keyFor(req)}`);
       const j = await r.json();
       return json(200, { result: (j.result || []).slice(0, 12) });
     }
@@ -403,11 +435,11 @@ const server = http.createServer(async (req, res) => {
         fs.writeFileSync(CUSTOM_FILE, JSON.stringify(custom, null, 2));
       }
       state.lastFetch = 0;
-      await fetchPrices();
+      await fetchPrices(keyFor(req));
       return json(200, { ok: true, symbol: sym, price: state.prices[sym] || null });
     }
     if (req.method === 'GET' && url.pathname === '/api/state') {
-      await fetchPrices();
+      await fetchPrices(keyFor(req));
       const s = snapshot();
       const id = Number(url.searchParams.get('manager'));
       const m = state.managers.find(x => x.id === id);
@@ -426,7 +458,7 @@ const server = http.createServer(async (req, res) => {
       catch (e) { return json(400, { error: e.message }); }
     }
     if (req.method === 'GET' && url.pathname === '/api/news') {
-      await fetchPrices();
+      await fetchPrices(keyFor(req));
       const list = Object.entries(state.prices).sort((a, b) => b[1].change - a[1].change);
       const top = list[0], bottom = list[list.length - 1];
       return json(200, {
@@ -519,7 +551,7 @@ const server = http.createServer(async (req, res) => {
 
 loadState();
 
-server.listen(PORT, '127.0.0.1', () => {
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`AI Invest Sim en http://127.0.0.1:${PORT}`);
   console.log(FINNHUB_KEY ? 'Finnhub: clave encontrada' : 'Finnhub: sin clave (pon FINNHUB_API_KEY en .env)');
   fetchPrices();
