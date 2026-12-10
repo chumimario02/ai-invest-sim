@@ -369,8 +369,14 @@ function enter(kind) {
   $('reset').style.display = '';
   post('/api/auto', { auto: kind === 'ai' });
 }
-$('enter-mp').onclick = () => { $('mp-menu').hidden = false; };
-$('mp-back').onclick = () => { $('mp-menu').hidden = true; };
+$('enter-mp').onclick = () => {
+  $('intro').classList.add('hidden');
+  $('mp-menu').hidden = false;
+};
+$('mp-back').onclick = () => {
+  $('mp-menu').hidden = true;
+  $('intro').classList.remove('hidden');
+};
 $('mp-create').onclick = async () => {
   const name = $('mp-name').value.trim() || 'Invitado';
   const j = await (await apiFetch('/api/room/create', {
