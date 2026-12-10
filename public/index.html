@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ai invest</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="intro" class="intro">
+    <div class="intro-box">
+      <div class="intro-title">ai invest</div>
+      <p>¿cómo entras?</p>
+      <button id="enter-ai">probar con una IA</button>
+      <button id="enter-human">humano normal</button>
+      <button id="enter-mp">multiplayer</button>
+      <div class="intro-note">mercado real · cartera ficticia</div>
+    </div>
+  </div>
+
+  <div id="mp-menu" class="mp-menu" hidden>
+    <div class="mp-box">
+      <div class="intro-title">multiplayer</div>
+      <input id="mp-name" placeholder="tu nombre" />
+      <button id="mp-create">crear sala</button>
+      <input id="mp-code" placeholder="código de sala" maxlength="4" />
+      <button id="mp-join">unirte a sala</button>
+      <div id="mp-info" class="mp-info"></div>
+      <button id="mp-back">volver</button>
+    </div>
+  </div>
+
+  <header>
+    <button id="menu" class="burger">☰</button>
+    <div class="brand">ai<span>invest</span></div>
+    <div class="live" id="live">○ sin datos</div>
+  </header>
+
+  <aside id="drawer">
+    <div class="drawer-head">
+      <span>panel</span>
+      <button id="close">✕</button>
+    </div>
+    <div class="hint">modelos</div>
+    <div id="models" class="drawer-list"></div>
+    <div class="hint">buscar empresa en Finnhub</div>
+    <div class="search-box">
+      <input id="search" placeholder="ej: Microsoft, Toyota…" />
+      <button id="search-btn">buscar</button>
+    </div>
+    <div id="search-results" class="drawer-list"></div>
+    <div class="hint">empresas</div>
+    <div id="companies" class="drawer-list"></div>
+    <div class="reason-box">
+      <input id="reason-text" placeholder="razón para apostar…" />
+      <button id="reason-send">enviar</button>
+      <div id="reason-sym" class="hint"></div>
+    </div>
+  </aside>
+  <div id="scrim"></div>
+
+  <div class="stats">
+    <div><label>cartera</label><b id="equity">$10,000.00</b></div>
+    <div><label>rentabilidad</label><b id="profit">+0.00%</b></div>
+    <div><label>efectivo</label><b id="cash">$10,000.00</b></div>
+    <div><label>si vendes ahora</label><b id="liquidate">$10,000.00</b><small id="liquidate-pct"></small></div>
+    <div class="actions">
+      <button id="news">noticia</button>
+      <button id="auto">auto: off</button>
+      <button id="reset">reset</button>
+    </div>
+  </div>
+
+  <nav>
+    <button class="tab active" data-tab="market">mercado</button>
+    <button class="tab" data-tab="investors">inversores</button>
+    <button class="tab" data-tab="chat">ia habla</button>
+  </nav>
+
+  <main>
+    <section id="tab-market" class="active">
+      <div class="hint">seleccionada: <b id="selected">—</b></div>
+      <div class="bigchart">
+        <div class="bighead">
+          <div><b id="big-sym">AAPL</b> <span id="big-price">—</span></div>
+          <div id="trade" class="trade" hidden>
+            <select id="unit">
+              <option value="usd">USD</option>
+              <option value="frac">%</option>
+            </select>
+            <input id="amount" type="number" min="0.01" step="0.05" value="100" />
+            <button id="buy">comprar</button>
+            <button id="sell">vender</button>
+            <span id="human-cash"></span>
+          </div>
+        </div>
+        <div id="bigchart"></div>
+        <div id="human-pos" class="human-pos"></div>
+      </div>
+      <div class="market" id="market"></div>
+    </section>
+
+    <section id="tab-investors">
+      <div class="hint">se unen con <code>join</code> del MCP</div>
+      <div class="cards" id="managers"></div>
+    </section>
+
+    <section id="tab-chat">
+      <div class="chat" id="ai-chat"></div>
+    </section>
+  </main>
+
+  <div id="toasts" class="toasts"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
