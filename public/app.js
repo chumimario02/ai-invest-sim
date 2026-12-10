@@ -469,8 +469,8 @@ $('lobby-exit').onclick = () => {
   $('intro').classList.remove('hidden');
 };
 $('mp-create').onclick = () => storedKey() ? createRoom() : askKey(createRoom);
-$('enter-ai').onclick = () => askKey(() => doEnter('ai'));
-$('enter-human').onclick = () => askKey(() => doEnter('human'));
+$('enter-ai').onclick = () => storedKey() ? doEnter('ai') : askKey(() => doEnter('ai'));
+$('enter-human').onclick = () => storedKey() ? doEnter('human') : askKey(() => doEnter('human'));
 $('buy').onclick = () => humanTrade('BUY');
 $('sell').onclick = () => humanTrade('SELL');
 
