@@ -19,6 +19,16 @@
     </div>
   </div>
 
+  <div id="key-ask" class="mp-menu" hidden>
+    <div class="mp-box">
+      <div class="intro-title">tu clave Finnhub</div>
+      <input id="ask-key" class="key-input" placeholder="pega tu clave" />
+      <button id="ask-ok">continuar</button>
+      <button id="ask-cancel">cancelar</button>
+      <div class="intro-note">se guarda solo en este navegador</div>
+    </div>
+  </div>
+
   <div id="mp-menu" class="mp-menu" hidden>
     <div class="mp-box">
       <div class="intro-title">multiplayer</div>
@@ -27,6 +37,10 @@
       <input id="mp-code" placeholder="código de sala" maxlength="4" />
       <button id="mp-join">unirte a sala</button>
       <div id="mp-info" class="mp-info"></div>
+      <div id="mp-lobby" class="mp-lobby" hidden>
+        <div class="lobby-code">SALA <b id="lobby-code">—</b></div>
+        <div id="lobby-players" class="lobby-players"></div>
+      </div>
       <button id="mp-back">volver</button>
     </div>
   </div>

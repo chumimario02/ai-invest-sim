@@ -28,6 +28,7 @@ let lastDecisionTime = null;
 let firstRender = true;
 let selectedManager = null;
 let roomCode = sessionStorage.getItem('roomCode') || '';
+let lobbyTimer = null;
 let currentState = null;
 let viewSymbol = 'AAPL';
 let reasonSymbol = 'AAPL';
@@ -355,7 +356,46 @@ stream.onmessage = e => {
   }
 };
 
-function enter(kind) {
+let pendingAction = null;
+function askKey(fn) {
+  pendingAction = fn;
+  $('ask-key').value = storedKey();
+  $('key-ask').hidden = false;
+}
+function closeAsk() {
+  $('key-ask').hidden = true;
+  pendingAction = null;
+}
+$('ask-ok').onclick = () => {
+  const v = $('ask-key').value.trim();
+  if (v) localStorage.setItem('finnhubKey', v);
+  else localStorage.removeItem('finnhubKey');
+  if ($('finnhub-key')) $('finnhub-key').value = v;
+  const fn = pendingAction;
+  closeAsk();
+  if (fn) fn();
+};
+$('ask-cancel').onclick = closeAsk;
+
+function renderLobby(room) {
+  if (!room) return;
+  $('mp-lobby').hidden = false;
+  $('lobby-code').textContent = room.code;
+  $('lobby-players').innerHTML = room.players.map(p => `<div>${p.name}</div>`).join('');
+}
+async function showLobby(code) {
+  const j = await (await apiFetch('/api/room?code=' + encodeURIComponent(code))).json();
+  renderLobby(j.room);
+  if (lobbyTimer) clearInterval(lobbyTimer);
+  lobbyTimer = setInterval(async () => {
+    try {
+      const r = await (await apiFetch('/api/room?code=' + encodeURIComponent(code))).json();
+      if (r.room) renderLobby(r.room);
+    } catch (_) {}
+  }, 2000);
+}
+
+function doEnter(kind) {
   mode = kind;
   $('intro').classList.add('hidden');
   if (kind === 'human') {
@@ -374,10 +414,12 @@ $('enter-mp').onclick = () => {
   $('mp-menu').hidden = false;
 };
 $('mp-back').onclick = () => {
+  if (lobbyTimer) { clearInterval(lobbyTimer); lobbyTimer = null; }
+  $('mp-lobby').hidden = true;
   $('mp-menu').hidden = true;
   $('intro').classList.remove('hidden');
 };
-$('mp-create').onclick = async () => {
+async function createRoom() {
   const name = $('mp-name').value.trim() || 'Invitado';
   const j = await (await apiFetch('/api/room/create', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -387,7 +429,8 @@ $('mp-create').onclick = async () => {
   sessionStorage.setItem('roomCode', roomCode);
   sessionStorage.setItem('mpName', name);
   $('mp-code').value = j.room.code;
-  $('mp-info').textContent = `Sala ${j.room.code} creada · jugadores: ${j.room.players.map(p => p.name).join(', ')}`;
+  $('mp-info').textContent = 'Sala creada. Comparte el código con tus amigos.';
+  showLobby(j.room.code);
   await refresh();
 };
 $('mp-join').onclick = async () => {
@@ -407,14 +450,14 @@ $('mp-join').onclick = async () => {
       if ($('finnhub-key')) $('finnhub-key').value = j.room.key;
     }
   }
-  $('mp-info').textContent = j.ok
-    ? `Unido a ${j.room.code} · jugadores: ${j.room.players.map(p => p.name).join(', ')} · plata compartida`
-    : (j.error || 'no se pudo unir');
+  $('mp-info').textContent = j.ok ? `Unido a ${j.room.code} · plata compartida` : (j.error || 'no se pudo unir');
+  if (j.ok) showLobby(j.room.code);
   await refresh();
 };
 
-$('enter-ai').onclick = () => enter('ai');
-$('enter-human').onclick = () => enter('human');
+$('mp-create').onclick = () => storedKey() ? createRoom() : askKey(createRoom);
+$('enter-ai').onclick = () => askKey(() => doEnter('ai'));
+$('enter-human').onclick = () => askKey(() => doEnter('human'));
 $('buy').onclick = () => humanTrade('BUY');
 $('sell').onclick = () => humanTrade('SELL');
 

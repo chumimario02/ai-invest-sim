@@ -36,6 +36,12 @@ header { display: flex; justify-content: space-between; align-items: center; mar
 .mp-box { display: flex; flex-direction: column; gap: 10px; width: 300px; text-align: center; }
 .mp-box input { background: #000; border: 1px solid var(--line); color: var(--text); padding: 9px; font: inherit; }
 .mp-info { color: var(--gold); font-size: 12px; min-height: 32px; }
+.mp-lobby { border: 1px solid var(--line); padding: 12px; margin-top: 6px; }
+.mp-lobby[hidden] { display: none; }
+.lobby-code { color: var(--dim); font-size: 11px; letter-spacing: 1px; }
+.lobby-code b { color: var(--green); font-size: 18px; }
+.lobby-players { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 12px; }
+.lobby-players div { border-bottom: 1px solid var(--line); padding: 5px 0; }
 
 /* panel lateral */
 #drawer {
