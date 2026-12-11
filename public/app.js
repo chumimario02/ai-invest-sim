@@ -232,6 +232,11 @@ function render(s) {
   const a = $('auto');
   a.textContent = 'auto: ' + (s.auto ? 'on' : 'off');
   a.className = s.auto ? 'on' : '';
+  if (s.prices && !s.prices[viewSymbol]) {
+    viewSymbol = Object.keys(s.prices)[0] || viewSymbol;
+    reasonSymbol = viewSymbol;
+    if ($('reason-sym')) $('reason-sym').textContent = 'razón para ' + viewSymbol;
+  }
   renderManagers(s);
   renderHuman(s);
   renderBig(s);
