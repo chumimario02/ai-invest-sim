@@ -55,7 +55,9 @@ function candles(cs, w = 108, h = 30, count = 12) {
   const inner = h - 2 * pad;
   const y = v => pad + (1 - (v - lo) / span) * inner;
   const step = w / last.length;
-  const bw = Math.min(40, Math.max(2, step * 0.4));
+  const big = h > 100;
+  const bw = Math.min(big ? 44 : 14, Math.max(big ? 5 : 3, step * 0.5));
+  const minBody = big ? 5 : 2;
   const grid = [0, 0.5, 1].map(g =>
     `<line x1="0" y1="${pad + inner * g}" x2="${w}" y2="${pad + inner * g}" stroke="#1a1a1a" stroke-width="1"/>`).join('');
   const bars = last.map((c, i) => {
@@ -64,10 +66,10 @@ function candles(cs, w = 108, h = 30, count = 12) {
     const top = y(Math.max(c.o, c.c));
     const bot = y(Math.min(c.o, c.c));
     return `<line x1="${x}" y1="${y(c.h)}" x2="${x}" y2="${y(c.l)}" stroke="${col}" stroke-width="1"/>` +
-      `<rect x="${x - bw / 2}" y="${top}" width="${bw}" height="${Math.max(1, bot - top)}" fill="${col}"/>`;
+      `<rect x="${x - bw / 2}" y="${top}" width="${bw}" height="${Math.max(minBody, bot - top)}" fill="${col}"/>`;
   }).join('');
   const label = `<text x="4" y="12" fill="#666" font-size="10" font-family="monospace">${last[last.length - 1].c.toFixed(2)}</text>`;
-  return `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${grid}${bars}${label}</svg>`;
+  return `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet">${grid}${bars}${label}</svg>`;
 }
 
 function renderBig(s) {
