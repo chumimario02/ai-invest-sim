@@ -67,7 +67,7 @@ function candles(cs, w = 108, h = 30, count = 12) {
       `<rect x="${x - bw / 2}" y="${top}" width="${bw}" height="${Math.max(1, bot - top)}" fill="${col}"/>`;
   }).join('');
   const label = `<text x="4" y="12" fill="#666" font-size="10" font-family="monospace">${last[last.length - 1].c.toFixed(2)}</text>`;
-  return `<svg width="${w}" height="${h}">${grid}${bars}${label}</svg>`;
+  return `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${grid}${bars}${label}</svg>`;
 }
 
 function renderBig(s) {
